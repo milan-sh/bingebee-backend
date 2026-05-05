@@ -28,16 +28,16 @@ fields should be an array of objects with name and optionally a maxCount
 */
 router.route("/register").post(
   //adding a middleware for handling files on this route
-  upload.fields([
-    {
-      name: "avatar",
-      maxCount: 1, //value of maximum files can user upload
-    },
-    {
-      name: "coverImage",
-      maxCount: 1,
-    },
-  ]),
+  // upload.fields([
+  //   {
+  //     name: "avatar",
+  //     maxCount: 1, //value of maximum files can user upload
+  //   },
+  //   {
+  //     name: "coverImage",
+  //     maxCount: 1,
+  //   },
+  // ]),
   regsiterUser
 );
 
