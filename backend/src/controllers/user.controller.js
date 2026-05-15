@@ -175,8 +175,6 @@ const loginUser = asyncHandler(async (req, res) => {
         200,
         {
           user: loggedInUser,
-          accessToken,
-          refreshToken,
         },
         "user logged In successfully"
       )
@@ -208,6 +206,20 @@ const logoutUser = asyncHandler(async (req, res) => {
     .clearCookie("accessToken", options)
     .clearCookie("refreshToken", options)
     .json(new ApiResponse(200, {}, "User logout successfully"));
+});
+
+//verify access token and return user
+const authenticate = asyncHandler(async (req, res) => {
+  const userId = req.user.id;
+  const user = await User.findById(userId).select("-password, -refreshToken");
+  if (!user) {
+    throw new ApiError(404, "User not found.");
+  }
+  return res.status(200).json(
+    new ApiResponse(200, {
+      user,
+    })
+  );
 });
 
 //generating a new refreshtoken
@@ -247,13 +259,7 @@ const refreshAccessToken = asyncHandler(async (req, res) => {
       .status(200)
       .cookie("accessToken", accessToken, options)
       .cookie("refreshToken", newRefreshToken, options)
-      .json(
-        new ApiResponse(
-          200,
-          { accessToken, refreshToken: newRefreshToken },
-          "Acess token refreshed"
-        )
-      );
+      .json(new ApiResponse(200, { user }, "Acess token refreshed"));
   } catch (error) {
     throw new ApiError(401, error?.message || "Invalid refresh token");
   }
@@ -592,4 +598,5 @@ export {
   addVideoToWatchHistory,
   getWatchHistory,
   visitorFeedback,
+  authenticate,
 };
