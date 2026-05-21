@@ -7,28 +7,25 @@ import { ApiResponse } from "../utils/ApiResponse.js";
 import { uploadOnCloudinary } from "../utils/cloudinary.js";
 import { deleteFromCloudinary } from "../utils/destroyCloudinaryUrl.js";
 
-const getPublicVideos = asyncHandler(async(req, res)=>{
+const getPublicVideos = asyncHandler(async (req, res) => {
   const videos = await Video.find({
-    isPublished:true
-  }).sort('-createdAt') // Newest first
-  .populate({
-    path: 'owner',
-    select: 'fullName avatar' // Only include necessary owner fields
+    isPublished: true,
   })
-  .lean(); // Convert to plain JS objects for better performance
+    .sort("-createdAt") // Newest first
+    .populate({
+      path: "owner",
+      select: "fullName avatar", // Only include necessary owner fields
+    })
+    .lean(); // Convert to plain JS objects for better performance
 
-  if(!videos.length){
-    throw new ApiError(404, "No video found")
+  if (!videos.length) {
+    throw new ApiError(404, "No video found");
   }
 
-  return res 
-  .status(200)
-  .json(new ApiResponse(
-    200,
-    videos,
-    "fetched all public videos"
-  ))
-})
+  return res
+    .status(200)
+    .json(new ApiResponse(200, videos, "fetched all public videos"));
+});
 
 const getAllVideos = asyncHandler(async (req, res) => {
   const {
@@ -74,22 +71,22 @@ const getAllVideos = asyncHandler(async (req, res) => {
         views: 1,
         isPublished: 1,
         createdAt: 1,
-        owner: { 
+        owner: {
           $arrayElemAt: [
             {
-              $map:{
+              $map: {
                 input: "$videosOwner",
-                as:"user",
-                in:{
-                  _id:"$$user._id",
-                  username:"$$user.username",
-                  fullName:"$$user.fullName",
-                  avatar:"$$user.avatar"
-                }
-              }
+                as: "user",
+                in: {
+                  _id: "$$user._id",
+                  username: "$$user.username",
+                  fullName: "$$user.fullName",
+                  avatar: "$$user.avatar",
+                },
+              },
             },
-            0
-          ]
+            0,
+          ],
         },
       },
     },
@@ -111,191 +108,169 @@ const getAllVideos = asyncHandler(async (req, res) => {
     .json(new ApiResponse(200, videos, "Videos fetched successfully"));
 });
 
+const getcahnnelVideos = asyncHandler(async (req, res) => {
+  const { channelId } = req.params;
 
-const getcahnnelVideos = asyncHandler(async (req, res)=>{
-  const {channelId} = req.params;
-
-  if(!isValidObjectId(channelId)){
-    throw new ApiError(400, "Invalid video id")
+  if (!isValidObjectId(channelId)) {
+    throw new ApiError(400, "Invalid video id");
   }
 
-  const videos = await Video.find({owner: channelId})
+  const videos = await Video.find({ owner: channelId });
 
-  if(videos.length===0){
-    throw new ApiError(404, "NO video found")
+  if (videos.length === 0) {
+    throw new ApiError(404, "NO video found");
   }
 
   return res
-  .status(200)
-  .json(new ApiResponse(
-    200,
-    videos,
-    "videos fetched successfully"
-  ))
-})
+    .status(200)
+    .json(new ApiResponse(200, videos, "videos fetched successfully"));
+});
 
-const publishAVideo = asyncHandler(async(req, res)=>{
+const publishAVideo = asyncHandler(async (req, res) => {
+  //logic
+  //getting all the required info
+  //checking if these fields are not empty
+  //taking out the video and thumbnail local url
+  //uploading them to cloudinary
+  //taking the duration from cloudinary of video
+  //creating an entry into db
+  //sending res
 
-    //logic
-    //getting all the required info
-    //checking if these fields are not empty
-    //taking out the video and thumbnail local url
-    //uploading them to cloudinary
-    //taking the duration from cloudinary of video
-    //creating an entry into db
-    //sending res
-    
-    const { title, description} = req.body
+  const { title, description } = req.body;
 
-    if(!title?.trim() && !description?.trim()){
-        throw new ApiError(400, "title and description is required")
-    }
+  if (!title?.trim() && !description?.trim()) {
+    throw new ApiError(400, "title and description is required");
+  }
 
-    const videoFileLocalPath = req.files?.videoFile[0]?.path
+  const videoFileLocalPath = req.files?.videoFile[0]?.path;
 
-    if(!videoFileLocalPath){
-        throw new ApiError(400, "video file is required")
-    }
+  if (!videoFileLocalPath) {
+    throw new ApiError(400, "video file is required");
+  }
 
-    const thumbnailLocalPath = req.files?.thumbnail[0]?.path
-    if(!thumbnailLocalPath){
-        throw new ApiError(400, "thumbail file is required")
-    }
+  const thumbnailLocalPath = req.files?.thumbnail[0]?.path;
+  if (!thumbnailLocalPath) {
+    throw new ApiError(400, "thumbail file is required");
+  }
 
-    const videoFile = await uploadOnCloudinary(videoFileLocalPath)
-    if(!videoFile){
-        throw new ApiError(400, "error when uploading video")
-    }
+  const videoFile = await uploadOnCloudinary(videoFileLocalPath);
+  if (!videoFile) {
+    throw new ApiError(400, "error when uploading video");
+  }
 
-    const thumbnail = await uploadOnCloudinary(thumbnailLocalPath)
-    if(!thumbnail){
-        throw new ApiError(400, "error when uploading thumbnail")
-    }
+  const thumbnail = await uploadOnCloudinary(thumbnailLocalPath);
+  if (!thumbnail) {
+    throw new ApiError(400, "error when uploading thumbnail");
+  }
 
-    const duration = await videoFile.duration
+  const duration = await videoFile.duration;
 
-    const video = await Video.create({
-      videoFile:videoFile.url,
-      thumbnail: thumbnail.url,
-      title,
-      description:description,
-      duration: duration,
-      views:0,
-      isPublished:true,
-      owner: req.user?._id
-    })
+  const video = await Video.create({
+    videoFile: videoFile.url,
+    thumbnail: thumbnail.url,
+    title,
+    description: description,
+    duration: duration,
+    views: 0,
+    isPublished: true,
+    owner: req.user?._id,
+  });
 
-    if(!video){
-      throw new ApiError(500, "something went wrong while creating video")
-    }
+  if (!video) {
+    throw new ApiError(500, "something went wrong while creating video");
+  }
 
-    return res
+  return res
     .status(201)
-    .json(new ApiResponse(
-      200,
-      video,
-      "Video pulished succesfully"
-    ))
+    .json(new ApiResponse(200, video, "Video pulished succesfully"));
+});
 
-})
+const getVideoById = asyncHandler(async (req, res) => {
+  const { videoId } = req.params;
 
-const getVideoById = asyncHandler(async (req, res) => { 
-  const { videoId } = req.params
-
-  if(!videoId){
-    throw new ApiError(400, "No video found")
+  if (!videoId) {
+    throw new ApiError(400, "No video found");
   }
 
-  const video = await Video.findById(videoId).populate({path:"owner", select:"fullName avatar username"})
+  const video = await Video.findById(videoId).populate({
+    path: "owner",
+    select: "fullName avatar username",
+  });
 
   return res
-  .status(200)
-  .json(new ApiResponse(
-    200,
-    video,
-    "Video fetched successfully"
-  ))
-
-})
+    .status(200)
+    .json(new ApiResponse(200, video, "Video fetched successfully"));
+});
 
 const updateVideo = asyncHandler(async (req, res) => {
-  const { videoId } = req.params
-  const {title, description} = req.body
-  
-  if(!videoId){
-    throw new ApiError(400, "no video found")
-  }
-  
-  if(!title.trim() || !description.trim()){
-    throw new ApiError(400, "title or description required")
+  const { videoId } = req.params;
+  const { title, description } = req.body;
+
+  if (!videoId) {
+    throw new ApiError(400, "no video found");
   }
 
-  const thumbnailLocalPath = req.file?.path
-  if(!thumbnailLocalPath){
-    throw new ApiError(400, "Thumbnail file is required")
+  if (!title?.trim() || !description?.trim()) {
+    throw new ApiError(400, "title or description required");
   }
 
-  const thumbnail = await uploadOnCloudinary(thumbnailLocalPath)
+  const updateFiels = { title, description };
 
-  if(!thumbnail.url){
-    throw new ApiError(400, "Error while uploading thumbnail")
+  const thumbnailLocalPath = req.file?.path;
+  let thumbnail = {};
+  if (thumbnailLocalPath) {
+    thumbnail = await uploadOnCloudinary(thumbnailLocalPath);
+
+    if (!thumbnail.url) {
+      throw new ApiError(400, "Error while uploading thumbnail");
+    }
+
+    const existedVideoThumbnail = await Video.findById(videoId);
+    await deleteFromCloudinary(existedVideoThumbnail?.thumbnail);
+  }
+  if (thumbnail.url) {
+    updateFiels.thumbnail = thumbnail.url;
   }
 
-  const existedVideoThumbnail = await Video.findById(videoId)
-  await deleteFromCloudinary(existedVideoThumbnail?.thumbnail)
-
-    
   const video = await Video.findByIdAndUpdate(
     videoId,
     {
-      $set:{
-        title,
-        description,
-        thumbnail: thumbnail.url
-      }
+      $set: updateFiels,
     },
     {
-      new:true
+      new: true,
     }
-  )
+  );
 
   return res
-  .status(200)
-  .json(new ApiResponse(
-    200,
-    video,
-    "Video updated succcessfully"
-  ))
-})
+    .status(200)
+    .json(new ApiResponse(200, video, "Video updated succcessfully"));
+});
 
 const deleteVideo = asyncHandler(async (req, res) => {
-  const { videoId } = req.params
+  const { videoId } = req.params;
 
-  if(!videoId){
-    throw new ApiError(400, "no video found")
+  if (!videoId) {
+    throw new ApiError(400, "no video found");
   }
-  const video = await Video.findById(videoId)
-  if(!video){
-    throw new ApiError(404, "no video found")
+  const video = await Video.findById(videoId);
+  if (!video) {
+    throw new ApiError(404, "no video found");
   }
-  await deleteFromCloudinary(video?.videoFile)  //deleting video from cloudinary
-  await deleteFromCloudinary(video?.thumbnail) //deleting thumbnail from cloudinary 
+  await deleteFromCloudinary(video?.videoFile); //deleting video from cloudinary
+  await deleteFromCloudinary(video?.thumbnail); //deleting thumbnail from cloudinary
 
-  await Video.findByIdAndDelete(videoId) //deleting video from db
+  await Video.findByIdAndDelete(videoId); //deleting video from db
   return res
-  .status(200)
-  .json(new ApiResponse(
-    200,
-    {},
-    "Video deleted successfully"
-  ))
-})
+    .status(200)
+    .json(new ApiResponse(200, {}, "Video deleted successfully"));
+});
 
 const togglePublishStatus = asyncHandler(async (req, res) => {
-  const { videoId } = req.params
+  const { videoId } = req.params;
 
-  if(!videoId){
-    throw new ApiError(400, "No vide found")
+  if (!videoId) {
+    throw new ApiError(400, "No vide found");
   }
 
   const video = await Video.findByIdAndUpdate(
@@ -303,55 +278,48 @@ const togglePublishStatus = asyncHandler(async (req, res) => {
     [
       {
         $set: {
-          isPublished: { $not: "$isPublished" }
-        }
-      }
+          isPublished: { $not: "$isPublished" },
+        },
+      },
     ],
     { new: true }
   );
-  
 
-  if(!video){
-    throw new ApiError(404, "No video found")
+  if (!video) {
+    throw new ApiError(404, "No video found");
   }
 
   return res
-  .status(200)
-  .json(new ApiResponse(
-    200,
-    video,
-    "video publish toggle succesfully"
-  ))
+    .status(200)
+    .json(new ApiResponse(200, video, "video publish toggle succesfully"));
+});
 
-  
+const addVideoView = asyncHandler(async (req, res) => {
+  const { videoId } = req.params;
 
-
-})
-
-const addVideoView = asyncHandler(async(req, res)=>{
-  const {videoId} = req.params;
-
-  if(!videoId){
-    throw new ApiError(400, "No vide found")
+  if (!videoId) {
+    throw new ApiError(400, "No vide found");
   }
 
   const video = await Video.findByIdAndUpdate(
     videoId,
-    { $inc: {views: 1}},
-    {new:true}
-  )
+    { $inc: { views: 1 } },
+    { new: true }
+  );
 
-  if(!video) throw new ApiError(404, "No video found");
+  if (!video) throw new ApiError(404, "No video found");
 
-  return res
-  .status(200)
-  .json(new ApiResponse(
-    200, 
-    {},
-    "video view added"
-  ))
+  return res.status(200).json(new ApiResponse(200, {}, "video view added"));
+});
 
-
-})
-
-export { getAllVideos,publishAVideo, getVideoById, updateVideo, deleteVideo, togglePublishStatus, getPublicVideos, addVideoView, getcahnnelVideos };
+export {
+  getAllVideos,
+  publishAVideo,
+  getVideoById,
+  updateVideo,
+  deleteVideo,
+  togglePublishStatus,
+  getPublicVideos,
+  addVideoView,
+  getcahnnelVideos,
+};
