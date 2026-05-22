@@ -17,6 +17,7 @@ import {
 } from "../controllers/user.controller.js";
 import { upload } from "../middlewares/multer.middleware.js";
 import { verifyJWT } from "../middlewares/auth.middleware.js";
+import { optionalAuth } from "../middlewares/optionalAuth.middleware.js";
 
 //all the user related will be here so main file won't be clumsy
 const router = Router();
@@ -61,7 +62,7 @@ router
   .route("/cover-image")
   .patch(verifyJWT, upload.single("coverImage"), updateUserCoverImage);
 
-router.route("/c/:username").get(verifyJWT, getUserChannelProfile);
+router.route("/c/:username").get(optionalAuth, getUserChannelProfile);
 router.route("/history").get(verifyJWT, getWatchHistory);
 router.route("/history/:videoId").patch(verifyJWT, addVideoToWatchHistory);
 

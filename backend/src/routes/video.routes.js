@@ -35,7 +35,7 @@ router.route("/").post(
   publishAVideo
 );
 
-router.route("/:videoId").get(verifyJWT, getVideoById);
+router.route("/:videoId").get(getVideoById);
 router.route("/videos/:channelId").get(verifyJWT, getcahnnelVideos)
 router.route("/addView/:videoId").patch(verifyJWT, addVideoView)
 router.route("/:videoId").patch(verifyJWT, upload.single("thumbnail"), updateVideo);
