@@ -211,7 +211,7 @@ const logoutUser = asyncHandler(async (req, res) => {
 //verify access token and return user
 const authenticate = asyncHandler(async (req, res) => {
   const userId = req.user.id;
-  const user = await User.findById(userId).select("-password, -refreshToken");
+  const user = await User.findById(userId).select("-password -refreshToken");
   if (!user) {
     throw new ApiError(404, "User not found.");
   }
@@ -252,7 +252,7 @@ const refreshAccessToken = asyncHandler(async (req, res) => {
       secure: true,
     };
 
-    const { accessToken, newRefreshToken } =
+    const { accessToken, refreshToken: newRefreshToken } =
       await generateAcessAndRefreshTokens(user?._id);
 
     return res
@@ -563,11 +563,10 @@ const visitorFeedback = asyncHandler(async (req, res) => {
   if (!feedback.trim()) {
     throw new ApiError(400, "Feedback message is required");
   }
-
   const transporter = nodemailer.createTransport({
     service: "gmail",
     auth: {
-      user: process.env.USER,
+      user: "binge2bee@gmail.com",
       pass: process.env.PASS,
     },
   });
